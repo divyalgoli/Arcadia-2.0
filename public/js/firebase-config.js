@@ -23,7 +23,7 @@
  * normally.
  */
 const ARCADIA_FIREBASE_CONFIG = {
-  apiKey: "",,
+  apiKey: "",
   authDomain: "gamehub-4ae3b.firebaseapp.com",
   projectId: "gamehub-4ae3b",
   storageBucket: "gamehub-4ae3b.firebasestorage.app",

@@ -19,6 +19,8 @@
   var syncTimeout = null;
   var isSyncing = false;
   var currentAuthUser = null;
+  var migrationPreviousActiveElement = null;
+  var migrationKeydownHandler = null;
 
   /* ---------------- Pure Helper Functions: Merging ---------------- */
 
@@ -246,6 +248,10 @@
       mergedInfoEl.innerHTML = 'Level <strong>' + merged.level + ' ' + (merged.rankTitle || '') + '</strong> (' + merged.xp.toLocaleString() + ' XP) • ' + merged.achievements.length + ' Badges';
     }
 
+    if (!isMigrationModalOpen()) {
+      migrationPreviousActiveElement = document.activeElement;
+    }
+
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
 
@@ -254,14 +260,59 @@
     var skipBtn = document.getElementById('migration-skip-btn');
     var laterBtn = document.getElementById('migration-later-btn');
     var closeBtn = document.getElementById('migration-close-btn');
+    var backdrop = document.getElementById('migration-modal-backdrop');
 
     function closeMigration() {
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
+      if (migrationKeydownHandler) {
+        modal.removeEventListener('keydown', migrationKeydownHandler);
+        migrationKeydownHandler = null;
+      }
+      if (migrationPreviousActiveElement && typeof migrationPreviousActiveElement.focus === 'function') {
+        try { migrationPreviousActiveElement.focus(); } catch (e) {}
+      }
+      migrationPreviousActiveElement = null;
+    }
+
+    if (migrationKeydownHandler) {
+      modal.removeEventListener('keydown', migrationKeydownHandler);
+    }
+    migrationKeydownHandler = function (e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMigration();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var rawFocusables = modal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      var focusables = Array.prototype.filter.call(rawFocusables, function (el) {
+        return !el.closest('[hidden]') && el.offsetParent !== null;
+      });
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (!modal.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    modal.addEventListener('keydown', migrationKeydownHandler);
+
+    var initialFocus = closeBtn || confirmBtn;
+    if (initialFocus && typeof initialFocus.focus === 'function') {
+      initialFocus.focus();
     }
 
     if (closeBtn) closeBtn.onclick = closeMigration;
     if (laterBtn) laterBtn.onclick = closeMigration;
+    if (backdrop) backdrop.onclick = closeMigration;
 
     if (skipBtn) {
       skipBtn.onclick = function () {

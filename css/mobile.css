@@ -62,6 +62,11 @@ p, span, li {
   line-height: 1.5;
 }
 
+.hero-title .grad {
+  font-size: inherit;
+  line-height: inherit;
+}
+
 /* Mobile menu/navigation */
 @media (max-width: 640px) {
   .container {
@@ -73,8 +78,8 @@ p, span, li {
     display: none;
   }
 
-  /* Responsive grid layouts */
-  .grid, [class*="grid"] {
+  /* Responsive grid layouts (avoid overriding .game-grid/.trend-grid flex layouts) */
+  .grid, [class*="grid"]:not(.game-grid):not(.trend-grid) {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 12px;
   }
@@ -186,7 +191,7 @@ p, span, li {
   }
 
   .game-grid {
-    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
   }
 
   .control-button {
@@ -206,10 +211,6 @@ p, span, li {
 @media (min-width: 769px) {
   .mobile-only {
     display: none;
-  }
-
-  .game-grid {
-    grid-template-columns: repeat(3, 1fr);
   }
 }
 
@@ -256,7 +257,7 @@ img {
 
 /* ---------- Mobile Form Styles ---------- */
 
-input[type="text"],
+input[type="text"]:not(#nav-search-input),
 input[type="email"],
 input[type="password"],
 textarea,
@@ -270,7 +271,7 @@ select {
   appearance: none;
 }
 
-input[type="text"]:focus,
+input[type="text"]:not(#nav-search-input):focus,
 input[type="email"]:focus,
 input[type="password"]:focus,
 textarea:focus,

@@ -187,19 +187,28 @@
     }
   ];
 
-  function renderLeaderboardTabs() {
+  function renderLeaderboardTabs(focusSlug) {
     if (!els.leaderboardTabs) return;
     els.leaderboardTabs.innerHTML = LEADERBOARD_CONFIG.map((cfg) => {
-      const active = cfg.slug === state.activeLeaderboardSlug ? " active" : "";
-      return `<button class="lb-tab-btn${active}" data-lb-slug="${cfg.slug}" type="button">${cfg.icon} ${escapeHtml(cfg.title)}</button>`;
+      const isActive = cfg.slug === state.activeLeaderboardSlug;
+      return `<button class="lb-tab-btn${isActive ? " active" : ""}" id="lb-tab-${cfg.slug}" role="tab" aria-selected="${isActive ? "true" : "false"}" aria-controls="leaderboard-panel" tabindex="${isActive ? "0" : "-1"}" data-lb-slug="${cfg.slug}" type="button">${cfg.icon} ${escapeHtml(cfg.title)}</button>`;
     }).join("");
+    if (focusSlug) {
+      const targetTab = document.getElementById(`lb-tab-${focusSlug}`);
+      if (targetTab) {
+        targetTab.focus();
+        targetTab.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      }
+    }
   }
 
-  function renderLeaderboard() {
-    renderLeaderboardTabs();
+  function renderLeaderboard(focusSlug) {
+    renderLeaderboardTabs(focusSlug);
     if (!els.leaderboardPanel) return;
 
     const currentCfg = LEADERBOARD_CONFIG.find((c) => c.slug === state.activeLeaderboardSlug) || LEADERBOARD_CONFIG[0];
+    els.leaderboardPanel.setAttribute("role", "tabpanel");
+    els.leaderboardPanel.setAttribute("aria-labelledby", `lb-tab-${currentCfg.slug}`);
 
     // Local-only game handler (Tank Wars)
     if (currentCfg.isLocalOnly) {
@@ -249,7 +258,7 @@
     els.leaderboardPanel.innerHTML = `
       <div class="lb-header-meta">
         <div class="lb-game-title">${currentCfg.icon} ${escapeHtml(currentCfg.title)}</div>
-        <div class="lb-metric-badge">🏆 Metric: ${escapeHtml(currentCfg.metricName)}</div>
+        <div class="lb-metric-badge">Ranked by ${escapeHtml(currentCfg.metricName)}</div>
       </div>
       <div class="lb-loading-state">
         <div class="lb-spinner"></div>
@@ -283,7 +292,7 @@
         els.leaderboardPanel.innerHTML = `
           <div class="lb-header-meta">
             <div class="lb-game-title">${currentCfg.icon} ${escapeHtml(currentCfg.title)}</div>
-            <div class="lb-metric-badge">🏆 Metric: ${escapeHtml(currentCfg.metricName)}</div>
+            <div class="lb-metric-badge">Ranked by ${escapeHtml(currentCfg.metricName)}</div>
           </div>
           <div class="lb-error-state">
             <h3>Unable to load leaderboard</h3>
@@ -298,7 +307,7 @@
         els.leaderboardPanel.innerHTML = `
           <div class="lb-header-meta">
             <div class="lb-game-title">${currentCfg.icon} ${escapeHtml(currentCfg.title)}</div>
-            <div class="lb-metric-badge">🏆 Metric: ${escapeHtml(currentCfg.metricName)}</div>
+            <div class="lb-metric-badge">Ranked by ${escapeHtml(currentCfg.metricName)}</div>
           </div>
           <div class="lb-empty-state">
             <h3>No scores recorded yet</h3>
@@ -330,7 +339,7 @@
       els.leaderboardPanel.innerHTML = `
         <div class="lb-header-meta">
           <div class="lb-game-title">${currentCfg.icon} ${escapeHtml(currentCfg.title)}</div>
-          <div class="lb-metric-badge">🏆 Metric: ${escapeHtml(currentCfg.metricName)}</div>
+          <div class="lb-metric-badge">Ranked by ${escapeHtml(currentCfg.metricName)}</div>
         </div>
         ${rowsHTML}
       `;
@@ -338,14 +347,17 @@
   }
   window.renderArcadiaLeaderboard = renderLeaderboard;
 
+  function matchesText(text, queryTokens) {
+    const words = text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    return queryTokens.every((t) => words.some((w) => w.startsWith(t)));
+  }
+
   function matchesFilters(game) {
-    const q = state.query.trim().toLowerCase();
+    const raw = state.query.trim();
+    const queryTokens = raw.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const searchable = [game.title, game.tagline, game.description, ...game.categories].join(" ");
     const matchesQuery =
-      !q ||
-      game.title.toLowerCase().includes(q) ||
-      game.tagline.toLowerCase().includes(q) ||
-      game.description.toLowerCase().includes(q) ||
-      game.categories.some((c) => c.toLowerCase().includes(q));
+      !raw || (queryTokens.length > 0 && matchesText(searchable, queryTokens));
     const matchesCat =
       state.category === "All" || game.categories.includes(state.category);
     return matchesQuery && matchesCat;
@@ -455,13 +467,35 @@
       const slug = lbTab.getAttribute("data-lb-slug");
       if (slug && slug !== state.activeLeaderboardSlug) {
         state.activeLeaderboardSlug = slug;
-        renderLeaderboard();
+        renderLeaderboard(slug);
       }
       return;
     }
   }
 
   document.addEventListener("click", handleClick);
+
+  /* ---------------- Leaderboard keyboard navigation ---------------- */
+  els.leaderboardTabs?.addEventListener("keydown", (e) => {
+    const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"];
+    if (!keys.includes(e.key)) return;
+    const currentIdx = LEADERBOARD_CONFIG.findIndex((c) => c.slug === state.activeLeaderboardSlug);
+    if (currentIdx === -1) return;
+    e.preventDefault();
+    let nextIdx = currentIdx;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextIdx = (currentIdx + 1) % LEADERBOARD_CONFIG.length;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextIdx = (currentIdx - 1 + LEADERBOARD_CONFIG.length) % LEADERBOARD_CONFIG.length;
+    } else if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = LEADERBOARD_CONFIG.length - 1;
+    }
+    const nextSlug = LEADERBOARD_CONFIG[nextIdx].slug;
+    state.activeLeaderboardSlug = nextSlug;
+    renderLeaderboard(nextSlug);
+  });
 
   /* ---------------- Search ---------------- */
   let searchDebounce;
@@ -511,11 +545,78 @@
   els.featuredGrid?.addEventListener("mouseenter", () => (autoScrollPaused = true));
   els.featuredGrid?.addEventListener("mouseleave", () => (autoScrollPaused = false));
 
-  /* ---------------- Mobile nav ---------------- */
+  /* ---------------- Mobile nav & active indicator ---------------- */
   const burger = document.getElementById("nav-burger");
   const navLinks = document.getElementById("nav-links");
+  const navAnchors = navLinks ? Array.from(navLinks.querySelectorAll("a")) : [];
+  let lockActiveNavUntil = 0;
+
+  function setActiveNavLink(target) {
+    if (!target || !navAnchors.length) return;
+    navAnchors.forEach((a) => {
+      const isCurrent = a === target;
+      a.classList.toggle("active", isCurrent);
+      if (isCurrent) {
+        a.setAttribute("aria-current", a.getAttribute("href") === "#top" ? "page" : "location");
+      } else {
+        a.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  const navSections = [
+    { id: "about", href: "#about" },
+    { id: "leaderboard", href: "#leaderboard" },
+    { id: "all-games", href: "#all-games" },
+    { id: "featured", href: "#featured" },
+    { id: "categories", href: "#categories" }
+  ];
+
+  function updateActiveNavFromScroll() {
+    if (!navAnchors.length || Date.now() < lockActiveNavUntil) return;
+    if (window.scrollY < 160) {
+      const homeLink = navAnchors.find((a) => a.getAttribute("href") === "#top");
+      setActiveNavLink(homeLink);
+      return;
+    }
+    const navOffset = 140;
+    for (const sec of navSections) {
+      const el = document.getElementById(sec.id);
+      if (!el) continue;
+      if (el.getBoundingClientRect().top <= navOffset) {
+        let match = navAnchors.find((a) => a.getAttribute("href") === sec.href && !a.hasAttribute("data-cat-link"));
+        if (sec.href === "#all-games" && state.category === "Sports") {
+          match = navAnchors.find((a) => a.getAttribute("data-cat-link") === "Sports") || match;
+        }
+        setActiveNavLink(match);
+        return;
+      }
+    }
+    const homeLink = navAnchors.find((a) => a.getAttribute("href") === "#top");
+    setActiveNavLink(homeLink);
+  }
+
+  navAnchors.forEach((a) => {
+    a.addEventListener("click", () => {
+      setActiveNavLink(a);
+      lockActiveNavUntil = Date.now() + 750;
+      if (navLinks?.classList.contains("open")) {
+        navLinks.classList.remove("open");
+        burger?.setAttribute("aria-expanded", "false");
+      }
+    });
+  });
+
+  window.addEventListener("scroll", updateActiveNavFromScroll, { passive: true });
+  window.addEventListener("hashchange", () => {
+    const hash = window.location.hash || "#top";
+    const match = navAnchors.find((a) => a.getAttribute("href") === hash && !a.hasAttribute("data-cat-link"));
+    if (match) setActiveNavLink(match);
+  });
+
   burger?.addEventListener("click", () => {
-    navLinks.classList.toggle("open");
+    const isOpen = navLinks.classList.toggle("open");
+    burger.setAttribute("aria-expanded", isOpen ? "true" : "false");
   });
 
   /* ---------------- Loading screen ---------------- */

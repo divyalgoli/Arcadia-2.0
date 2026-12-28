@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Arcadia — Play Free Browser Games</title>
 <meta name="description" content="Arcadia is a modern browser game portal — jump straight into free arcade, puzzle and action games with no downloads required.">
 <meta name="author" content="Om Mateti, Divyal Goli, Varun Yemul, Amey Bandi">
@@ -72,8 +72,8 @@
       <span class="brand-name">Arcad<span>ia</span></span>
     </a>
 
-    <nav class="nav-links" id="nav-links">
-      <a href="#top">Home</a>
+    <nav class="nav-links" id="nav-links" aria-label="Primary">
+      <a href="#top" class="active" aria-current="page">Home</a>
       <a href="#all-games">Games</a>
       <a href="#categories">Categories</a>
       <a href="#featured">New Releases</a>
@@ -84,7 +84,7 @@
 
     <label class="nav-search" for="nav-search-input">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="text" id="nav-search-input" placeholder="Search games…" aria-label="Search games">
+      <input type="text" id="nav-search-input" placeholder="Search games..." aria-label="Search games">
     </label>
 
     <div class="nav-actions">
@@ -94,7 +94,7 @@
       </button>
       <a class="nav-avatar" id="nav-avatar" href="#" title="Your profile">N</a>
       <a class="btn btn-ghost btn-sm" id="login-btn" href="#">Log In</a>
-      <button class="nav-burger" id="nav-burger" aria-label="Open menu">
+      <button class="nav-burger" id="nav-burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
         <span></span><span></span><span></span>
       </button>
     </div>
@@ -113,7 +113,7 @@
         <div class="hero-actions">
           <a href="#all-games" class="btn btn-primary" id="hero-play-now">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7Z"/></svg>
-            Play Now
+            Quick Play
           </a>
           <a href="#all-games" class="btn btn-ghost">Explore Games</a>
         </div>
@@ -159,7 +159,7 @@
     <div class="container">
       <div class="section-head">
         <div>
-          <span class="eyebrow">Browse by mood</span>
+          <span class="eyebrow">Browse by genre</span>
           <h2 class="section-title">Categories</h2>
         </div>
       </div>
@@ -195,7 +195,7 @@
     <div class="cta-band reveal">
       <div>
         <h3>Can't decide what to play?</h3>
-        <p>Hit shuffle and let Arcadia pick your next game for you.</p>
+        <p>Click Surprise Me and let Arcadia pick your next game for you.</p>
       </div>
       <button class="btn btn-primary" id="surprise-btn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.2" cy="8.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.8" cy="8.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.2" cy="15.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.8" cy="15.8" r="1.2" fill="currentColor" stroke="none"/></svg>
@@ -244,7 +244,7 @@
         </div>
       </div>
       <div class="lb-game-tabs" id="lb-game-tabs" role="tablist" aria-label="Game Leaderboards"></div>
-      <div class="leaderboard-panel" id="leaderboard-panel"></div>
+      <div class="leaderboard-panel" id="leaderboard-panel" role="tabpanel" tabindex="0"></div>
     </div>
   </section>
 
@@ -313,7 +313,7 @@
 <div id="profile-modal" class="profile-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
   <div class="profile-modal-backdrop" id="profile-modal-backdrop"></div>
   <div class="profile-modal-panel">
-    <button class="profile-modal-close" id="profile-modal-close" aria-label="Close profile">&times;</button>
+    <button type="button" class="profile-modal-close" id="profile-modal-close" aria-label="Close profile">&times;</button>
     
     <!-- Player Header Card -->
     <div class="profile-header-card">
@@ -403,7 +403,7 @@
 <div id="migration-modal" class="migration-modal" aria-hidden="true">
   <div class="migration-modal-backdrop" id="migration-modal-backdrop"></div>
   <div class="migration-modal-panel" role="dialog" aria-modal="true" aria-labelledby="migration-modal-title">
-    <button class="migration-modal-close" id="migration-close-btn" aria-label="Close">&times;</button>
+    <button type="button" class="migration-modal-close" id="migration-close-btn" aria-label="Close progress sync dialog">&times;</button>
     <div class="migration-header">
       <div class="migration-icon">☁️</div>
       <h3 id="migration-modal-title">Sync Your Progress</h3>
@@ -444,7 +444,7 @@
 <div id="auth-modal" class="auth-modal" aria-hidden="true">
   <div class="auth-modal-backdrop" id="auth-modal-backdrop"></div>
   <div class="auth-modal-panel" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <button class="auth-modal-close" id="auth-modal-close" aria-label="Close">&times;</button>
+    <button type="button" class="auth-modal-close" id="auth-modal-close" aria-label="Close login dialog">&times;</button>
     <h3 id="auth-modal-title">Welcome to Arcadia</h3>
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" data-auth-tab="login">Log In</button>

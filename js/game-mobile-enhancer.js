@@ -62,7 +62,7 @@ class GameMobileEnhancer {
       document.head.appendChild(viewport);
     }
     // Update viewport to ensure mobile optimization
-    viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content');
+    viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content');
   }
 
   /**

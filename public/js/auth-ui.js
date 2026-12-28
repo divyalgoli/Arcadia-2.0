@@ -20,26 +20,75 @@
 
   if (!modal || !window.Arcadia) return;
 
+  var previousActiveElement = null;
+  var FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function getFocusable() {
+    return Array.prototype.filter.call(modal.querySelectorAll(FOCUSABLE_SELECTOR), function (el) {
+      return !el.closest('[hidden]') && el.offsetParent !== null;
+    });
+  }
+
+  function trapFocus(e) {
+    if (e.key !== "Tab") return;
+    var focusables = getFocusable();
+    if (!focusables.length) return;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    if (!modal.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
   function openModal(tab) {
     if (!Arcadia.isConfigured) {
       window.ArcadiaToast && ArcadiaToast("Cloud login isn't set up yet — see FIREBASE_SETUP.md");
       return;
     }
+    if (!modal.classList.contains("open")) {
+      previousActiveElement = document.activeElement;
+    }
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
     switchTab(tab || "login");
+    modal.removeEventListener("keydown", trapFocus);
+    modal.addEventListener("keydown", trapFocus);
+    var activeForm = (tab || "login") === "signup" ? signupForm : loginForm;
+    var initialFocus = (activeForm && activeForm.querySelector("input")) || closeBtn || getFocusable()[0];
+    if (initialFocus && typeof initialFocus.focus === "function") {
+      initialFocus.focus();
+    }
   }
   function closeModal() {
+    if (!modal.classList.contains("open")) return;
     modal.classList.remove("open");
     modal.setAttribute("aria-hidden", "true");
+    modal.removeEventListener("keydown", trapFocus);
     loginError.textContent = "";
     signupError.textContent = "";
+    if (previousActiveElement && typeof previousActiveElement.focus === "function") {
+      try { previousActiveElement.focus(); } catch (e) {}
+    }
+    previousActiveElement = null;
   }
   function switchTab(tab) {
-    tabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-auth-tab") === tab); });
+    tabs.forEach(function (t) {
+      var isActive = t.getAttribute("data-auth-tab") === tab;
+      t.classList.toggle("active", isActive);
+      t.setAttribute("aria-selected", isActive ? "true" : "false");
+    });
     loginForm.hidden = tab !== "login";
     signupForm.hidden = tab !== "signup";
   }
+
+  window.ArcadiaAuthUI = { open: openModal, close: closeModal };
 
   tabs.forEach(function (t) {
     t.addEventListener("click", function () { switchTab(t.getAttribute("data-auth-tab")); });

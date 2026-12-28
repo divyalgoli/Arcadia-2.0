@@ -52,13 +52,14 @@
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
 
-    // Focus the close button for accessibility
+    // Focus the close button for accessibility (synchronous after visibility flips)
     var closeBtn = document.getElementById(CLOSE_BTN_ID);
     if (closeBtn && typeof closeBtn.focus === 'function') {
       closeBtn.focus();
     }
 
     // Trap focus inside modal
+    modal.removeEventListener('keydown', trapFocus);
     modal.addEventListener('keydown', trapFocus);
   }
 
@@ -75,6 +76,7 @@
         previousActiveElement.focus();
       } catch (e) {}
     }
+    previousActiveElement = null;
   }
 
   function trapFocus(e) {
@@ -82,13 +84,19 @@
     var modal = document.getElementById(MODAL_ID);
     if (!modal) return;
 
-    var focusables = modal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    var rawFocusables = modal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    var focusables = Array.prototype.filter.call(rawFocusables, function (el) {
+      return !el.closest('[hidden]') && el.offsetParent !== null;
+    });
     if (!focusables.length) return;
 
     var first = focusables[0];
     var last = focusables[focusables.length - 1];
 
-    if (e.shiftKey && document.activeElement === first) {
+    if (!modal.contains(document.activeElement)) {
+      first.focus();
+      e.preventDefault();
+    } else if (e.shiftKey && document.activeElement === first) {
       last.focus();
       e.preventDefault();
     } else if (!e.shiftKey && document.activeElement === last) {
@@ -169,10 +177,14 @@
         if (loginBtn) {
           loginBtn.onclick = function () {
             closeProfile();
-            var authModal = document.getElementById('auth-modal');
-            if (authModal) {
-              authModal.classList.add('open');
-              authModal.setAttribute('aria-hidden', 'false');
+            if (window.ArcadiaAuthUI && typeof window.ArcadiaAuthUI.open === 'function') {
+              window.ArcadiaAuthUI.open('login');
+            } else {
+              var authModal = document.getElementById('auth-modal');
+              if (authModal) {
+                authModal.classList.add('open');
+                authModal.setAttribute('aria-hidden', 'false');
+              }
             }
           };
         }
